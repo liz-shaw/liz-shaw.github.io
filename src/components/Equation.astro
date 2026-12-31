@@ -1,0 +1,23 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+interface Props { tex: string; number?: string }
+const { tex, number } = Astro.props;
+const markup = katex.renderToString(tex, { displayMode: true, throwOnError: true });
+---
+<div class="equation">
+  <div class="equation-body" set:html={markup} />
+  {number && <span class="equation-number">({number})</span>}
+</div>
+<style>
+  .equation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin-block: 8px;
+  }
+  .equation-body { overflow-x: auto; }
+  .equation-number { color: var(--accent); font: 14px var(--serif); }
+</style>

@@ -1,0 +1,40 @@
+---
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SearchDialog from '../components/SearchDialog.astro';
+import type { Section } from '../config/site';
+import '../styles/base.css';
+
+interface Props { section: Section; title: string; description?: string; reader?: boolean }
+const { section, title, description, reader = false } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {description && <meta name="description" content={description} />}
+    <title>{title} · Letzi</title>
+    <noscript><style is:inline>
+      #site-header { position: static; }
+      #site-header .nav { display: flex; position: static; flex-flow: row wrap; }
+      .header-spacer, .head-actions, .filterbar, .tools, .resize { display: none !important; }
+      .reader-layout.with-sidebar { grid-template-columns: var(--side) minmax(0, 1fr); }
+    </style></noscript>
+    <script is:inline>
+      let savedTheme;
+      try { savedTheme = localStorage.getItem('letzi-theme'); } catch {}
+      document.documentElement.dataset.theme = savedTheme === 'dark' || savedTheme === 'light'
+        ? savedTheme
+        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header {section} {title} {reader} />
+    <main id="main" tabindex="-1"><slot /></main>
+    <Footer />
+    <SearchDialog />
+  </body>
+</html>

@@ -1,0 +1,42 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Sidebar from '../components/Sidebar.astro';
+import FilterBar from '../components/FilterBar.astro';
+import ContentList from '../components/ContentList.astro';
+import { navigation, type ContentSection } from '../config/site';
+import { byCreated, loadContent, scopeOf, type Scope } from '../lib/content';
+import '../styles/catalog.css';
+
+interface Props { section: ContentSection; scope: Scope }
+const { section, scope } = Astro.props;
+const site = await loadContent();
+const entries = site.publicCatalog.filter((entry) => entry.data.section === section);
+if (section === 'blog') entries.sort(byCreated);
+const scoped = entries.filter((entry) => {
+  const entryScope = scopeOf(entry);
+  return Object.entries(scope).every(([key, value]) => value === entryScope[key as keyof Scope]);
+});
+const path = site.categoryCrumbs(section, scope);
+const crumbs = path.map((crumb, index) => index === path.length - 1 ? { label: crumb.label } : crumb);
+const title = path.length > 1 ? `${path.at(-1)!.label} · ${navigation[section]}` : navigation[section];
+---
+<BaseLayout {section} {title}>
+  <div class="page">
+    <div class="pagehead">
+      <h1 class="mark">{navigation[section]}</h1>
+      {section === 'personal' && <span class="muted">Selected public writing</span>}
+    </div>
+    <div class:list={{ 'catalog-layout': section !== 'blog' }}>
+      {section !== 'blog' && <Sidebar {section} {entries} {scope} />}
+      <div class="catalog-main" data-catalog>
+        {path.length > 1 && <Breadcrumbs items={crumbs} />}
+        <FilterBar {section} entries={scoped} />
+        <ContentList {section} entries={scoped} {site} />
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+<script>
+  import '../scripts/catalog';
+</script>

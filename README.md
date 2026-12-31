@@ -1,43 +1,15 @@
-# Astro Starter Kit: Minimal
+# Letzi
 
-```sh
-npm create astro@latest -- --template minimal
+Letzi 是使用 Astro 预渲染的静态知识网站。英文界面支持中英文 Markdown、MDX、PDF 和附件。设计以 [v2.7 规范](Letzi_DESIGN.md) 与 [HTML 原型](Letzi_Prototype.html) 为依据。
+
+日常维护从 [内容维护指南](CONTENT_GUIDE.md) 开始。发布内容放在 `src/content/public/`，对应的目录、检索和页面随文件更新。
+
+```powershell
+npm ci
+npm run dev -- --background
+npm run astro -- dev status
+npm run astro -- dev stop
+npm run build
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
-
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+本地构建产物放在 `dist/`。

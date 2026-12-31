@@ -1,16 +1,45 @@
 ---
----
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { navigation, publicLinks } from '../config/site';
+import { byRecent, loadContent } from '../lib/content';
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+const site = await loadContent();
+const dated = site.published.filter(({ data }) => data.updated || data.created);
+const realUpdates = dated.filter(({ data }) => !data.example);
+const updates = (realUpdates.length ? realUpdates : dated).toSorted(byRecent).slice(0, 5);
+---
+<BaseLayout section="home" title="Home" description="Letzi · Mathematics, CS & AI">
+  <div class="page home">
+    <div class="intro">
+      <svg class="portrait" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-label="Draft pixel portrait" role="img">
+        <rect width="20" height="20" fill="var(--code)" />
+        <path d="M6 2H14V3H16V11H13V15H16V17H18V20H2V17H4V15H7V12H4V5H6Z" fill="currentColor" />
+        <path d="M7 6H13V11H12V14H8V11H7Z" fill="var(--bg)" />
+        <path d="M8 8H9V9H8Z M11 8H12V9H11Z" fill="currentColor" />
+      </svg>
+      <div>
+        <h1 class="mark">Letzi</h1>
+        <p>Mathematics, CS &amp; AI</p>
+        <div class="personal-links">
+          {publicLinks.map(({ href, label }) => <a href={href}><Icon name="external" /> {label}</a>)}
+          <a href="/cv/"><Icon name="pdf" /> CV</a>
+        </div>
+      </div>
+    </div>
+    <section>
+      <h2 class="mark">Recent Updates</h2>
+      <ul class="timeline">
+        {updates.map((entry) => <li>
+          <div class="stamp">
+            <time datetime={entry.data.updated ?? entry.data.created}>{entry.data.updated ?? entry.data.created}</time>
+            <span class="type">[{navigation[entry.data.section]}]</span>
+            {entry.data.example && <span>Example</span>}
+          </div>
+          <a class="entry" href={site.href(entry)} lang={entry.data.language}>{entry.data.title}</a>
+        </li>)}
+      </ul>
+      {!updates.length && <p class="muted">No updates yet.</p>}
+    </section>
+  </div>
+</BaseLayout>

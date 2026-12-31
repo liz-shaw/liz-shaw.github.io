@@ -1,0 +1,5 @@
+---
+const { href = '', ...attributes } = Astro.props;
+const url = Astro.locals.resolveContentLink?.(href);
+---
+{url ? <a href={url} {...attributes}><slot /></a> : <span id={attributes.id}><slot /></span>}

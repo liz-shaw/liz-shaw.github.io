@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticleBody from '../components/ArticleBody.astro';
+import FilePreview from '../components/FilePreview.astro';
+import Icon from '../components/Icon.astro';
+import { loadContent } from '../lib/content';
+import '../styles/reader.css';
+
+const site = await loadContent();
+const profile = site.cv;
+const files = site.publicCatalog.filter((entry) => entry.data.section === 'cv' && entry.id !== profile?.id);
+---
+<BaseLayout section="cv" title="CV" description={profile?.data.description}>
+  <div class="page">
+    <div class="pagehead">
+      <h1 class="mark">CV</h1>
+      <button type="button" id="print-cv" class="no-print"><Icon name="pdf" /> Print / PDF</button>
+    </div>
+    {profile ? <div class="reading-inner">
+      {profile.data.example && <span class="muted">Example</span>}
+      <div class="prose" lang={profile.data.language}><ArticleBody entry={profile} {site} /></div>
+      {site.attachmentsOf(profile).map((attachment) => <details class="attachment">
+        <summary>{attachment.data.title}</summary>
+        <div class="prose"><FilePreview entry={attachment} /></div>
+      </details>)}
+    </div> : <>
+      <h2 class="mark">Letzi</h2>
+      {!files.length && <p class="muted">Public CV details are pending review.</p>}
+    </>}
+    {files.length > 0 && <ul>{files.map((entry) => <li>
+      <a href={site.href(entry)} lang={entry.data.language}>{entry.data.title}</a>
+      {entry.data.example && <span class="muted"> · Example</span>}
+    </li>)}</ul>}
+    {!profile && <p><a href="/projects/">View projects</a></p>}
+  </div>
+</BaseLayout>
+<script>
+  document.querySelector('#print-cv')?.addEventListener('click', () => window.print());
+</script>

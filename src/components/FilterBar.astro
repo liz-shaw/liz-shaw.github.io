@@ -1,0 +1,34 @@
+---
+import Icon from './Icon.astro';
+import { navigation, type ContentSection } from '../config/site';
+import { tagId, tagLabel, type CatalogEntry } from '../lib/content';
+interface Props { section: ContentSection; entries: CatalogEntry[] }
+const { section, entries } = Astro.props;
+const labeledTags = entries.flatMap(({ data }) => data.tags.map((tag) => [tagId(tag), tagLabel(tag)] as const));
+const options = [...new Map(labeledTags)];
+options.sort((a, b) => a[1].localeCompare(b[1]));
+---
+<div class="filterbar">
+  <label class="catalog-search">
+    <Icon name="search" /><span class="visually-hidden">Search this section</span>
+    <input type="search" data-query autocomplete="off" placeholder={`Search ${navigation[section].toLowerCase()}…`} />
+  </label>
+  {options.length > 0 && <details class="tag-filter">
+    <summary>Tags <span data-tag-count></span></summary>
+    <div class="tag-menu">
+      {options.map(([id, label]) => <label><input type="checkbox" value={id} data-tag-label={label} />{label}</label>)}
+    </div>
+  </details>}
+  <label class="sort">
+    <Icon name="sort" /><span class="visually-hidden">Sort order</span>
+    <select data-sort>
+      <option value="updated">{section === 'blog' ? 'Newest first' : 'Recently updated'}</option>
+      <option value="title">Title A–Z</option>
+    </select>
+  </label>
+</div>
+<div class="filter-state">
+  <span class="result-count" data-count aria-live="polite">{entries.length} {entries.length === 1 ? 'item' : 'items'}</span>
+  <span class="selected-tags" data-chips></span>
+  <button type="button" class="clear-filters" data-clear hidden>Clear all</button>
+</div>

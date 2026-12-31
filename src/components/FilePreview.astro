@@ -1,0 +1,78 @@
+---
+import { posix } from 'node:path';
+import PdfViewer from './PdfViewer.astro';
+import Icon from './Icon.astro';
+import { fileHref, type CatalogEntry } from '../lib/content';
+import { csvPreview, highlightFile, notebookPreview, readPreview } from '../lib/file-preview';
+
+interface Props { entry: CatalogEntry }
+const { entry } = Astro.props;
+const { data } = entry;
+const href = fileHref(entry);
+const filename = posix.basename(data.file);
+let csv: ReturnType<typeof csvPreview> | undefined;
+let cells: ReturnType<typeof notebookPreview> | undefined;
+let code: string | undefined;
+let previewMessage: string | undefined;
+
+if (['csv', 'notebook', 'code'].includes(data.format)) {
+  const input = await readPreview(data.file);
+  try {
+    if (input === undefined) previewMessage = 'Preview is unavailable for this file size. Download the original.';
+    else if (data.format === 'csv') csv = csvPreview(input);
+    else if (data.format === 'notebook') cells = notebookPreview(input);
+    else code = await highlightFile(data.file, input);
+  } catch {
+    previewMessage = 'This file could not be previewed. Download the original.';
+  }
+}
+---
+<section class="file-preview" aria-label={data.title}>
+  {data.format === 'pdf' ? <PdfViewer {href} title={data.title} status={data.pdfStatus} /> : <>
+    {data.format === 'image' && <figure>
+      <a href={href} target="_blank" rel="noopener">
+        <img src={href} alt={data.caption ?? data.title} loading="lazy" />
+      </a>
+      <figcaption>{data.caption ?? data.title}</figcaption>
+    </figure>}
+    <div class="file-actions">
+      {code && <button type="button" data-copy-code aria-label="Copy code"><Icon name="copy" /><span role="status">Copy</span></button>}
+      <a href={href} download={filename}>Download {data.format === 'image' ? 'original' : 'file'}</a>
+    </div>
+    {code && <Fragment set:html={code} />}
+    {csv && (csv.length ? <>
+      <p class="muted">CSV preview · up to 50 data rows and 20 columns</p>
+      <div class="table-preview" tabindex="0" role="region" aria-label="CSV preview">
+        <table>
+          <thead><tr>{csv[0].map((value) => <th scope="col">{value}</th>)}</tr></thead>
+          <tbody>{csv.slice(1).map((row) => <tr>{row.map((value) => <td>{value}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </> : <p class="muted">This CSV file has no rows.</p>)}
+    {cells && <div class="notebook">
+      <p class="muted">Static notebook preview · source and saved plain-text outputs</p>
+      {cells.map((cell) => <section class="notebook-cell" aria-label={`${cell.type} cell`}>
+        <pre><code>{cell.source}</code></pre>
+        {cell.outputs.map((output) => <pre class="notebook-output">{output}</pre>)}
+      </section>)}
+    </div>}
+    {previewMessage && <p class="muted">{previewMessage}</p>}
+  </>}
+</section>
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-code]')) {
+    let timer: ReturnType<typeof setTimeout>;
+    button.addEventListener('click', async () => {
+      const text = button.closest('.file-preview')?.querySelector('pre code')?.textContent ?? '';
+      const label = button.querySelector('span')!;
+      try {
+        await navigator.clipboard.writeText(text);
+        label.textContent = 'Copied';
+      } catch {
+        label.textContent = 'Copy unavailable';
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => { label.textContent = 'Copy'; }, 1500);
+    });
+  }
+</script>

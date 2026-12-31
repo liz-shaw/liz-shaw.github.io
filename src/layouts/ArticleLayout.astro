@@ -1,0 +1,99 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ChapterSidebar from '../components/ChapterSidebar.astro';
+import ChapterTree from '../components/ChapterTree.astro';
+import ArticleBody from '../components/ArticleBody.astro';
+import FilePreview from '../components/FilePreview.astro';
+import Icon from '../components/Icon.astro';
+import type { ContentSection } from '../config/site';
+import { libraryKinds } from '../config/taxonomy';
+import { bookType, loadContent, tagLabel, type CatalogEntry } from '../lib/content';
+import '../styles/reader.css';
+
+interface Props { section: ContentSection; entry: CatalogEntry }
+const { section, entry } = Astro.props;
+const site = await loadContent();
+const { data } = entry;
+type Heading = { text: string; slug: string; depth: number };
+const markdownHeadings = entry.rendered?.metadata?.headings as Heading[] | undefined;
+const headings = data.format === 'mdx' ? (await render(entry)).headings : markdownHeadings ?? [];
+const book = site.bookOf(entry) ?? (bookType(data.type) ? entry : undefined);
+const chapters = book ? site.chaptersOf(book) : [];
+const index = chapters.findIndex((chapter) => chapter.id === entry.id);
+const previous = index > 0 ? chapters[index - 1] : undefined;
+const next = index >= 0 ? chapters[index + 1] : undefined;
+const related = site.relatedTo(entry);
+const attachments = site.attachmentsOf(entry);
+const chapterLinks = book ? site.chapterTree(book, entry) : [];
+const outline = headings.filter(({ depth }) => depth === 2 || depth === 3)
+  .map(({ text, slug, depth }) => ({ label: text, href: `#${encodeURIComponent(slug)}`, depth }));
+if (attachments.length) outline.push({ label: 'Attachments', href: '#letzi-attachments', depth: 2 });
+if (related.length) outline.push({ label: 'Related Knowledge', href: '#letzi-related', depth: 2 });
+const hasSidebar = chapterLinks.length > 0 || outline.length > 0;
+---
+<BaseLayout {section} title={data.title} description={data.description} reader>
+  <div class:list={['reader-layout', { 'with-sidebar': hasSidebar }]} id="reader-layout">
+    {hasSidebar && <ChapterSidebar title={book?.data.title ?? data.title} chapters={chapterLinks} headings={outline} bookIntroduction={!!book && !data.book} />}
+    <article class="reader">
+      <div class="reading-inner">
+        <Breadcrumbs items={site.crumbs(entry)} />
+        <h1 class="article-title mark" lang={data.language}>{data.title}</h1>
+        {data.tags.length > 0 && <div class="tags">{data.tags.map((tag) => <span class="tag">{tagLabel(tag)}</span>)}</div>}
+        <div class="article-meta">
+          {data.created && <span>Created: <time datetime={data.created}>{data.created}</time></span>}
+          {data.updated && <span>Updated: <time datetime={data.updated}>{data.updated}</time></span>}
+          {book && <span>{libraryKinds[book.data.type as keyof typeof libraryKinds]}</span>}
+          {data.example && <span>Example</span>}
+        </div>
+        <div class="tools">
+          {hasSidebar && <button type="button" data-focus aria-pressed="false"><Icon name="panel" /><span>Focus</span></button>}
+          {data.format !== 'pdf' && <button type="button" data-print><Icon name="pdf" /> PDF</button>}
+          <button type="button" data-copy-link><Icon name="link" /><span role="status">Copy link</span></button>
+        </div>
+        {(data.citation || data.source || data.repository || data.environment || data.artifacts.length > 0) &&
+          <div class="source-details">
+            {data.citation && <><h2>Citation</h2><p>{data.citation}</p></>}
+            {data.source && <div>
+              <a href={data.source}>{section === 'resources' ? 'Open resource' : 'External source'} <Icon name="external" /></a>
+              {data.access && <span class="muted"> · {data.access}</span>}
+            </div>}
+            {data.repository && <a href={data.repository}>Repository <Icon name="external" /></a>}
+            {data.environment && <><h2>Environment</h2><p>{data.environment}</p></>}
+            {data.artifacts.length > 0 && <ul>{data.artifacts.map((url, i) =>
+              <li><a href={url}>Artifact {i + 1} <Icon name="external" /></a></li>)}</ul>}
+          </div>}
+        <div class="prose" lang={data.language}><ArticleBody {entry} {site} /></div>
+        {index === -1 && chapters.length > 0 && <section class="book-chapter-list" aria-label="Chapters">
+          <h2 class="mark">Chapters</h2>
+          <ChapterTree nodes={chapterLinks} />
+        </section>}
+        {attachments.length > 0 && <section aria-labelledby="letzi-attachments">
+          <h2 id="letzi-attachments" class="mark">Attachments</h2>
+          {attachments.map((attachment) => <details class="attachment">
+            <summary>{attachment.data.title}</summary>
+            <div class="prose"><FilePreview entry={attachment} /></div>
+          </details>)}
+        </section>}
+        {related.length > 0 && <section aria-labelledby="letzi-related">
+          <h2 id="letzi-related" class="mark">Related Knowledge</h2>
+          <ul>{related.map((target) => <li><a href={site.href(target)} lang={target.data.language}>{target.data.title}</a></li>)}</ul>
+        </section>}
+        {index >= 0 && book && <nav class="pager" aria-label="Chapter navigation">
+          <div>
+            <span class="muted">{previous ? 'Previous chapter' : 'Book'}</span>
+            <a rel={previous ? 'prev' : undefined} href={site.href(previous ?? book)}>{(previous ?? book).data.title}</a>
+          </div>
+          {next && <div class="next">
+            <span class="muted">Next chapter</span>
+            <a rel="next" href={site.href(next)}>{next.data.title}</a>
+          </div>}
+        </nav>}
+      </div>
+    </article>
+  </div>
+</BaseLayout>
+<script>
+  import '../scripts/reader';
+</script>

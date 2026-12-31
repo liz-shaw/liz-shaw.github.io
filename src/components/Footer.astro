@@ -1,0 +1,11 @@
+---
+import Wordmark from './Wordmark.astro';
+import Icon from './Icon.astro';
+import { publicLinks } from '../config/site';
+---
+<footer class="footer">
+  <Wordmark />
+  {publicLinks.map(({ href, label }) => <a href={href}>{label} <Icon name="external" /></a>)}
+  <a href="/resources/">Resources</a>
+  <span class="footer-right">© {new Date().getFullYear()} Letzi</span>
+</footer>

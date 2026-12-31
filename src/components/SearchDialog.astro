@@ -1,0 +1,93 @@
+---
+import Icon from './Icon.astro';
+---
+<dialog id="site-search" aria-label="Search">
+  <div class="searchhead">
+    <Icon name="search" />
+    <input type="search" id="site-query" placeholder="Search notes, books, projects…" autocomplete="off" aria-label="Search site" />
+    <button type="button" data-close aria-label="Close search">Esc</button>
+  </div>
+  <div class="search-results" aria-live="polite"></div>
+</dialog>
+<script>
+  import { matchesQuery } from '../lib/query';
+  import type { SearchEntry } from '../lib/search';
+  const dialog = document.querySelector<HTMLDialogElement>('#site-search')!;
+  const trigger = document.querySelector<HTMLButtonElement>('#search-trigger')!;
+  const input = dialog.querySelector<HTMLInputElement>('input')!;
+  const results = dialog.querySelector<HTMLElement>('.search-results')!;
+  let entries: SearchEntry[] | undefined;
+  let loading: Promise<SearchEntry[]> | undefined;
+  let returnFocus: HTMLElement | undefined;
+
+  function renderResults() {
+    if (!entries) return;
+    const matches = entries.filter((entry) => matchesQuery(entry.text, input.value));
+    results.replaceChildren();
+    for (const { href, title, path, description, example, passages } of matches) {
+      const link = document.createElement('a');
+      link.className = 'result';
+      link.href = href;
+      const breadcrumb = document.createElement('div');
+      breadcrumb.className = 'path';
+      breadcrumb.textContent = path;
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      const excerpt = document.createElement('p');
+      const context = input.value.trim() && !matchesQuery(description, input.value)
+        ? passages.find((passage) => matchesQuery(passage, input.value))
+        : undefined;
+      const summary = context && context.length > 160 ? `${context.slice(0, 157)}…` : context ?? description;
+      excerpt.textContent = [summary, example && 'Example'].filter(Boolean).join(' · ');
+      link.append(breadcrumb, heading, excerpt);
+      link.addEventListener('click', () => dialog.close());
+      results.append(link);
+    }
+    if (!matches.length) results.textContent = 'No results. Try a different term.';
+  }
+
+  async function openSearch() {
+    if (dialog.open) return;
+    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : trigger;
+    dialog.showModal();
+    input.focus();
+    if (entries) {
+      renderResults();
+      return;
+    }
+    results.textContent = 'Loading results…';
+    try {
+      loading ??= fetch('/search-index.json').then((response) => {
+        if (!response.ok) throw new Error('Search index unavailable');
+        return response.json();
+      });
+      entries = await loading;
+      renderResults();
+    } catch {
+      loading = undefined;
+      results.textContent = 'Search is unavailable. Reopen search to try again.';
+    }
+  }
+
+  trigger.addEventListener('click', openSearch);
+  input.addEventListener('input', renderResults);
+  dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dialog.close();
+    }
+  });
+  dialog.addEventListener('close', () => (returnFocus ?? trigger).focus());
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      void openSearch();
+    }
+  });
+</script>

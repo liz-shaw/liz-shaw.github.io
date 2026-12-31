@@ -1,0 +1,5 @@
+---
+const { src = '', alt = '', title } = Astro.props;
+const url = typeof src === 'string' && Astro.locals.resolveContentLink?.(src, true);
+---
+{url ? <img src={url} {alt} {title} loading="lazy" /> : <span>{alt}</span>}

@@ -1,0 +1,17 @@
+---
+const glyphs = [
+  ['10000','10000','10000','10000','10000','10000','11111'],
+  ['11111','10000','10000','11110','10000','10000','11111'],
+  ['11111','00100','00100','00100','00100','00100','00100'],
+  ['11111','00001','00010','00100','01000','10000','11111'],
+  ['11111','00100','00100','00100','00100','00100','11111'],
+];
+const pixels = glyphs.flatMap((glyph, index) =>
+  glyph.flatMap((row, y) => [...row].flatMap((pixel, x) => pixel === '1' ? [{ x: index * 6 + x, y }] : [])),
+);
+---
+<a href="/" class="brand" aria-label="Letzi home">
+  <svg viewBox="0 0 29 7" shape-rendering="crispEdges" aria-hidden="true">
+    {pixels.map(({ x, y }) => <rect x={x} y={y} width="1" height="1" fill="currentColor" />)}
+  </svg>
+</a>

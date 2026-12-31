@@ -1,0 +1,56 @@
+---
+import type { ContentSection } from '../config/site';
+import { personalCategories, taxonomy, type PersonalCategory, type Subject } from '../config/taxonomy';
+import { catalogTopics, categoryHref, type CatalogEntry, type Scope } from '../lib/content';
+
+interface Props { section: ContentSection; entries: CatalogEntry[]; scope: Scope }
+const { section, entries, scope } = Astro.props;
+const personal = section === 'personal';
+const activeHref = categoryHref(section, scope);
+const subjects = (Object.keys(taxonomy) as Subject[]).flatMap((id) => {
+  const children = catalogTopics(entries, id);
+  return children.length ? [{
+    id, href: categoryHref(section, { subject: id }), label: taxonomy[id].label,
+    count: children.reduce((total, topic) => total + topic.items.length, 0), children,
+  }] : [];
+});
+const rootHref = categoryHref(section);
+const withoutSubject = entries.filter(({ data }) => !data.subject).length;
+---
+<aside class="catalog-sidebar">
+  <details open data-responsive-disclosure>
+    <summary>Categories</summary>
+    <nav class="category-tree" aria-label={personal ? 'Personal categories' : 'Subject categories'}>
+      <a class:list={['cat-link', { active: activeHref === rootHref }]} href={rootHref}
+        aria-current={activeHref === rootHref ? 'page' : undefined}>
+        {personal ? 'All entries' : 'All subjects'} <span>{entries.length}</span>
+      </a>
+      {personal ? Object.entries(personalCategories).map(([id, label]) => {
+        const href = categoryHref(section, { category: id as PersonalCategory });
+        return <a class:list={['cat-link', { active: href === activeHref }]} href={href}
+          aria-current={href === activeHref ? 'page' : undefined}>
+          {label} <span>{entries.filter(({ data }) => data.category === id).length}</span>
+        </a>;
+      }) : subjects.map(({ id, label, href, count, children }) =>
+        <div class="category-subject">
+          <a class:list={['cat-link', { active: href === activeHref }]} href={href}
+            aria-current={href === activeHref ? 'page' : undefined}>{label} <span>{count}</span></a>
+          <details class="topic-disclosure" open={scope.subject === id}>
+            <summary aria-label={`Topics in ${label}`}><span class="visually-hidden">{`Topics in ${label}`}</span></summary>
+            <div class="cat-children">
+              {children.map((child) => {
+                const href = categoryHref(section, { subject: id, topic: child.id });
+                return <a class:list={['cat-link', { active: href === activeHref }]} href={href}
+                  aria-current={href === activeHref ? 'page' : undefined}>{child.label} <span>{child.items.length}</span></a>;
+              })}
+            </div>
+          </details>
+        </div>
+      )}
+      {!personal && withoutSubject > 0 && <span class="cat-link category-uncategorized">Uncategorized <span>{withoutSubject}</span></span>}
+    </nav>
+  </details>
+</aside>
+<script>
+  import '../scripts/disclosure';
+</script>

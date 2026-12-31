@@ -1,0 +1,38 @@
+---
+import Icon from './Icon.astro';
+import Wordmark from './Wordmark.astro';
+import { navigation, sectionHref, type Section } from '../config/site';
+interface Props { section: Section; title: string; reader: boolean }
+const { section, title, reader } = Astro.props;
+const sections = Object.keys(navigation) as Section[];
+---
+<header id="site-header">
+  <div class="head">
+    <Wordmark />
+    <span class="compact-title">{title}</span>
+    <div class="head-actions">
+      <button type="button" class="search-trigger" id="search-trigger" aria-label="Search site" aria-haspopup="dialog">
+        <Icon name="search" /><span>Search</span><kbd>Ctrl K</kbd>
+      </button>
+      <button type="button" class="iconbutton plain theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+        <span data-light-icon><Icon name="moon" /></span><span data-dark-icon><Icon name="sun" /></span>
+      </button>
+      <button type="button" class="iconbutton plain menu-trigger" id="menu-trigger" aria-label="Navigation" aria-expanded="false" aria-controls="site-nav">
+        <Icon name="menu" />
+      </button>
+    </div>
+  </div>
+  <nav class="nav" id="site-nav" aria-label="Main navigation">
+    {sections.map((key) =>
+      <a href={sectionHref(key)} class:list={{ active: key === section }}
+        aria-current={key === section ? (Astro.url.pathname === sectionHref(key) ? 'page' : 'location') : undefined}>
+        {navigation[key]}
+      </a>
+    )}
+  </nav>
+  <div class="progress" aria-hidden="true">{reader && <span id="reading-progress"></span>}</div>
+</header>
+<div class="header-spacer" aria-hidden="true"></div>
+<script>
+  import '../scripts/header';
+</script>

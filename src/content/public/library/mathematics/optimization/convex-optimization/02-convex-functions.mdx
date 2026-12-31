@@ -1,0 +1,62 @@
+---
+title: "Convex Functions"
+description: "Convexity, first-order conditions and a quadratic example. 凸函数与一阶条件。"
+slug: convex-functions
+language: en
+created: '2026-12-31'
+updated: '2026-12-31'
+example: true
+tags: [optimization, convexity]
+order: 2
+related: ['notes:gradient-descent', 'notes:hessian']
+---
+
+## Introduction
+
+Convex optimization uses the geometry of feasible sets and objective functions to reason about global minima.
+
+<p lang="zh">对于凸函数，连接图像上任意两点的线段不会低于对应区间内的函数图像。</p>
+
+## Definition
+
+<Callout label="Definition · Convex Function">
+  A function is convex if its domain is convex and its value at a convex combination of two points is at most the same convex combination of their function values.
+</Callout>
+
+<Equation tex="f(\theta x + (1-\theta)y) \leq \theta f(x) + (1-\theta) f(y)" number="2.1" />
+
+## First-order Conditions
+
+A differentiable convex function lies above its tangent plane. For an unconstrained differentiable convex function, a point with zero gradient is therefore a global minimizer.
+
+<Equation tex="f(y) \geq f(x) + \nabla f(x)^\mathsf{T}(y-x)" number="2.2" />
+
+<details>
+  <summary>Show proof</summary>
+  <div>In the tangent-plane inequality, substitute a zero gradient at the candidate point. The value at every point in the domain is at least the value at the candidate.</div>
+</details>
+
+## Quadratic Example
+
+For f(x) = x², the derivative is 2x. Gradient descent takes the step x ← x − 2ηx.
+
+### Implementation
+
+```python
+def gradient_descent(x, learning_rate, steps):
+    for _ in range(steps):
+        x -= learning_rate * (2 * x)
+    return x
+```
+
+### Step-size behavior
+
+| Learning rate η | Behavior for f(x) = x² |
+| --- | --- |
+| 0 < η < 0.5 | Monotone contraction toward zero |
+| η = 0.5 | Reaches zero in one step |
+| 0.5 < η < 1 | Alternating contraction |
+
+## References
+
+1. S. Boyd and L. Vandenberghe, *Convex Optimization*. Cambridge University Press, 2004.

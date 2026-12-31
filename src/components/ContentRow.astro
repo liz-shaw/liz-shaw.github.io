@@ -1,0 +1,48 @@
+---
+import BookCover from './BookCover.astro';
+import Icon from './Icon.astro';
+import { libraryKinds, taxonomy } from '../config/taxonomy';
+import { bookType, type loadContent, tagId, tagLabel, type CatalogEntry } from '../lib/content';
+
+interface Props { entry: CatalogEntry; site: Awaited<ReturnType<typeof loadContent>>; heading: 'h3' | 'h4' }
+const { entry, site, heading: Heading } = Astro.props;
+const { data } = entry;
+const date = data.section === 'blog' ? data.created : data.updated ?? data.created;
+const labels = [data.subject && taxonomy[data.subject].label, data.topicLabel].map((label) => label?.toLowerCase());
+const shownTags = data.tags.filter((tag) => !labels.includes(tagLabel(tag).toLowerCase()));
+const libraryKind = bookType(data.type) ? libraryKinds[data.type] : undefined;
+const isBook = Boolean(libraryKind);
+const cover = isBook && data.cover ? site.resolveLink(entry, data.cover, true) : undefined;
+const coverArt = data.cover === 'matrix' || data.cover === 'graph' || data.cover === 'tree' ? data.cover : 'curve';
+---
+<div class:list={['content-row', { 'book-row': isBook }]}
+  data-row data-title={data.title} data-date={date ?? ''} data-tags={JSON.stringify(data.tags.map(tagId))}
+  data-text={site.searchText(entry)}>
+  {isBook && (cover ? <img class="bookcover" src={cover} alt="" loading="lazy" /> : <BookCover variant={coverArt} />)}
+  <div class="row-info">
+    <Heading><a href={site.href(entry)} lang={data.language}>{data.title}</a></Heading>
+    {data.description && <p lang={data.language}>{data.description}</p>}
+    {data.citation && <p>{data.citation}</p>}
+    {data.technologies.length > 0 && <p>{data.technologies.join(' · ')}</p>}
+    {data.source && <p>
+      <a href={data.source}>{data.section === 'resources' ? 'Open resource' : 'External source'} <Icon name="external" /></a>
+      {data.access && ` · ${data.access}`}
+    </p>}
+    {data.repository && <p><a href={data.repository}>Repository <Icon name="external" /></a></p>}
+    <div class="row-meta">
+      {libraryKind && <span>{libraryKind}</span>}
+      {data.format === 'pdf' && <span>PDF</span>}
+      {data.example && <span>Example</span>}
+      {data.status && <span class="project-status">
+        <svg viewBox="0 0 16 16" class="icon" aria-hidden="true" style="fill:none;stroke:currentColor">
+          {data.status === 'completed' ? <path d="m3 8 3 3 7-7" /> :
+            data.status === 'archived' ? <path d="M3 5h10v8H3z M6 8h4" /> :
+            <path d="M8 4v4l3 2 M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Z" />}
+        </svg>
+        {data.status}
+      </span>}
+      {shownTags.length > 0 && <div class="tags">{shownTags.map((tag) => <span class="tag">{tagLabel(tag)}</span>)}</div>}
+    </div>
+  </div>
+  {date && <time datetime={date}>{date}</time>}
+</div>

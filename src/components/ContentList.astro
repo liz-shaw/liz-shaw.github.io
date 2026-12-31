@@ -1,0 +1,51 @@
+---
+import ContentRow from './ContentRow.astro';
+import { personalCategories, taxonomy, type PersonalCategory, type Subject } from '../config/taxonomy';
+import { catalogTopics, categoryHref, type loadContent, type CatalogEntry } from '../lib/content';
+import type { ContentSection } from '../config/site';
+
+interface Props { section: ContentSection; entries: CatalogEntry[]; site: Awaited<ReturnType<typeof loadContent>> }
+const { section, entries, site } = Astro.props;
+const yearOf = (entry: CatalogEntry) => entry.data.created?.slice(0, 4) ?? 'Undated';
+const years = [...new Set(entries.map(yearOf))];
+const uncategorized = entries.filter(({ data }) => !data.subject);
+const subjects = (Object.keys(taxonomy) as Subject[]).flatMap((subject) => {
+  const topics = catalogTopics(entries, subject);
+  return topics.length ? [{ subject, label: taxonomy[subject].label, topics }] : [];
+});
+---
+<div data-results>
+  {section === 'blog' ? years.map((year) =>
+    <section class="group" data-group>
+      <h2>{year}</h2>
+      <div data-rows>
+        {entries.filter((entry) => yearOf(entry) === year).map((entry) =>
+          <ContentRow {entry} {site} heading="h3" />
+        )}
+      </div>
+    </section>
+  ) : section === 'personal' ? Object.entries(personalCategories).map(([category, label]) => {
+    const items = entries.filter(({ data }) => data.category === category);
+    return items.length > 0 && <section class="group" data-group>
+      <h2><a href={categoryHref(section, { category: category as PersonalCategory })}>{label}</a></h2>
+      <div data-rows>{items.map((entry) => <ContentRow {entry} {site} heading="h3" />)}</div>
+    </section>;
+  }) : <>
+    {subjects.map(({ subject, label, topics }) => <section class="group" data-group>
+      <h2><a href={categoryHref(section, { subject })}>{label}</a></h2>
+      {topics.map(({ id, label, items }) => <section class="topic-group" data-group>
+        <h3><a href={categoryHref(section, { subject, topic: id })}>{label}</a></h3>
+        <div data-rows>
+          {items.map((entry) => <ContentRow {entry} {site} heading="h4" />)}
+        </div>
+      </section>)}
+    </section>)}
+    {uncategorized.length > 0 && <section class="group" data-group>
+      <h2>Uncategorized</h2>
+      <div data-rows>{uncategorized.map((entry) => <ContentRow {entry} {site} heading="h3" />)}</div>
+    </section>}
+  </>}
+  <p class="empty-results muted" data-empty hidden={entries.length > 0}>
+    {entries.length ? 'No matching entries.' : 'No entries yet.'}
+  </p>
+</div>

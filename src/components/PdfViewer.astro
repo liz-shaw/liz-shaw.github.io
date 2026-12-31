@@ -1,0 +1,121 @@
+---
+interface Props { href: string; title: string; status?: 'text' | 'no-text' | 'unavailable' }
+const { href, title, status } = Astro.props;
+---
+<letzi-pdf class="pdf-viewer" data-url={href}>
+  <div class="file-actions">
+    <a href={href} target="_blank" rel="noopener">Open PDF in a new tab</a>
+    <a href={href} download>Download PDF</a>
+    <button type="button" data-fullscreen hidden>Full screen</button>
+  </div>
+  <div class="pdf-canvas">
+    <canvas aria-label={title} role="img" hidden></canvas>
+  </div>
+  <div class="file-actions" data-pagination hidden>
+    <button type="button" data-prev>Previous page</button>
+    <span data-page role="status"></span>
+    <button type="button" data-next>Next page</button>
+  </div>
+  <p class="muted" data-pdf-error role="status"></p>
+  {status === 'no-text' && <p class="muted">No searchable text layer detected. Scanned pages require OCR for text search.</p>}
+  {status === 'unavailable' && <p class="muted">PDF text could not be indexed. The title and metadata are searchable.</p>}
+</letzi-pdf>
+<script>
+  import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+  import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+
+  class LetziPdf extends HTMLElement {
+    private destroy?: () => Promise<void>;
+
+    async connectedCallback() {
+      const canvas = this.querySelector('canvas')!;
+      const status = this.querySelector<HTMLElement>('[data-pdf-error]')!;
+      const pageLabel = this.querySelector<HTMLElement>('[data-page]')!;
+      const previous = this.querySelector<HTMLButtonElement>('[data-prev]')!;
+      const next = this.querySelector<HTMLButtonElement>('[data-next]')!;
+      const full = this.querySelector<HTMLButtonElement>('[data-fullscreen]')!;
+      const bar = this.querySelector<HTMLElement>('[data-pagination]')!;
+      const container = this.querySelector<HTMLElement>('.pdf-canvas')!;
+      let document: PDFDocumentProxy;
+      let index = 1;
+      let render: RenderTask | undefined;
+      let revision = 0;
+      const draw = async () => {
+        const current = ++revision;
+        if (render) {
+          render.cancel();
+          await render.promise.catch(() => {});
+        }
+        if (current !== revision) return;
+        const page = await document.getPage(index);
+        if (current !== revision) return;
+        const natural = page.getViewport({ scale: 1 });
+        const width = Math.max(1, Math.min(container.clientWidth, 1100));
+        const viewport = page.getViewport({ scale: width * Math.min(devicePixelRatio, 2) / natural.width });
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        canvas.style.width = width + 'px';
+        canvas.hidden = false;
+        render = page.render({ canvas, viewport });
+        try {
+          await render.promise;
+        } catch (error) {
+          if (current === revision) status.textContent = 'This page could not be previewed. Open or download the PDF.';
+          return;
+        }
+        if (current !== revision) return;
+        pageLabel.textContent = `Page ${index} of ${document.numPages}`;
+        previous.disabled = index <= 1;
+        next.disabled = index >= document.numPages;
+      };
+
+      const redraw = () => void draw().catch(() => {
+        status.textContent = 'This page could not be previewed. Open or download the PDF.';
+      });
+
+      status.textContent = 'Loading PDF…';
+      try {
+        const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist');
+        GlobalWorkerOptions.workerSrc = workerUrl;
+        const task = getDocument({
+          url: this.dataset.url!,
+          enableXfa: false,
+          cMapUrl: '/pdf-resources/cmaps/',
+          standardFontDataUrl: '/pdf-resources/standard_fonts/',
+          wasmUrl: '/pdf-resources/wasm/',
+          iccUrl: '/pdf-resources/iccs/',
+        });
+        this.destroy = () => task.destroy();
+        document = await task.promise;
+        if (!this.isConnected) return;
+        status.textContent = '';
+        bar.hidden = false;
+        previous.addEventListener('click', () => { if (index > 1) { index--; redraw(); } });
+        next.addEventListener('click', () => { if (index < document.numPages) { index++; redraw(); } });
+        if (this.requestFullscreen) {
+          full.hidden = false;
+          full.addEventListener('click', () => {
+            const operation = window.document.fullscreenElement ? window.document.exitFullscreen() : this.requestFullscreen();
+            void operation.catch(() => { status.textContent = 'Full screen is unavailable. Open the PDF in a new tab.'; });
+          });
+        }
+        const observer = new ResizeObserver(redraw);
+        observer.observe(container);
+        this.destroy = async () => {
+          observer.disconnect();
+          revision++;
+          render?.cancel();
+          await task.destroy();
+        };
+      } catch {
+        status.textContent = 'PDF preview is unavailable. Open or download the original.';
+      }
+    }
+
+    disconnectedCallback() {
+      void this.destroy?.().catch(() => {});
+    }
+  }
+
+  if (!customElements.get('letzi-pdf')) customElements.define('letzi-pdf', LetziPdf);
+</script>

@@ -1,0 +1,26 @@
+---
+interface Props { variant: 'curve' | 'matrix' | 'tree' | 'graph' }
+const { variant } = Astro.props;
+---
+<svg class="bookcover" viewBox="0 0 40 54" aria-hidden="true">
+  {variant === 'curve' && <>
+    <path d="M5 6V43H35 M9 10Q20 68 32 10" fill="none" stroke="currentColor" stroke-width="1.6" />
+    <rect x="18" y="37" width="4" height="4" fill="var(--accent)" />
+  </>}
+  {variant === 'matrix' && [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) =>
+    <rect x={8 + i * 9} y={13 + j * 9} width="6" height="6" fill={i === j ? 'var(--accent)' : 'currentColor'} />
+  ))}
+  {variant === 'tree' && <>
+    <path d="M20 12V18L9 27 M20 18L31 27 M9 30L4 41 M9 30L14 41 M31 30L26 41 M31 30L36 41" stroke="currentColor" fill="none" />
+    {[[20,12],[9,27],[31,27],[4,41],[14,41],[26,41],[36,41]].map(([x,y], index) =>
+      <rect x={x - 2} y={y - 2} width="4" height="4" fill={index === 0 ? 'var(--accent)' : 'currentColor'} />
+    )}
+  </>}
+  {variant === 'graph' && <>
+    <path d="M10 15L30 19 20 40 10 15" stroke="currentColor" fill="none" />
+    <rect x="8" y="13" width="4" height="4" fill="currentColor" />
+    <rect x="28" y="17" width="4" height="4" fill="var(--accent)" />
+    <rect x="18" y="38" width="4" height="4" fill="currentColor" />
+  </>}
+  <path d="M2 50H38" stroke="var(--line)" stroke-width=".7" />
+</svg>

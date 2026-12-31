@@ -1,0 +1,12 @@
+---
+import ArticleLayout from '../layouts/ArticleLayout.astro';
+import CatalogLayout from '../layouts/CatalogLayout.astro';
+import { loadContent } from '../lib/content';
+
+export async function getStaticPaths() {
+  return (await loadContent()).routes();
+}
+
+const { section, scope, entry } = Astro.props;
+---
+{entry ? <ArticleLayout {section} {entry} /> : <CatalogLayout {section} {scope} />}
