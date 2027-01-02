@@ -1,0 +1,30 @@
+---
+import ArticleLayout from './ArticleLayout.astro';
+import type { ContentSection } from '../config/site';
+import { loadContent, type CatalogEntry } from '../lib/content';
+
+interface Props { section: ContentSection; entry: CatalogEntry }
+const { section, entry } = Astro.props;
+const site = await loadContent();
+const book = site.bookOf(entry)!;
+const chapters = site.chaptersOf(book);
+const numbers = new Map(chapters.map((chapter, index) => [site.href(chapter), index + 1]));
+const chapterNavigation = { chapters: site.chapterTree(book, entry), numbers, bookHref: site.href(book) };
+const index = chapters.findIndex(({ id }) => id === entry.id);
+const previous = chapters[index - 1];
+const next = chapters[index + 1];
+---
+<ArticleLayout {section} {entry} {site} {chapterNavigation}>
+  <nav slot="pager" class="pager" aria-label="Chapter navigation">
+    <div>
+      <span class="muted">{previous ? 'Previous chapter' : 'Book overview'}</span>
+      <a rel={previous ? 'prev' : undefined} href={site.href(previous ?? book)} lang={(previous ?? book).data.language}>
+        {(previous ?? book).data.title}
+      </a>
+    </div>
+    {next && <div class="next">
+      <span class="muted">Next chapter</span>
+      <a rel="next" href={site.href(next)} lang={next.data.language}>{next.data.title}</a>
+    </div>}
+  </nav>
+</ArticleLayout>

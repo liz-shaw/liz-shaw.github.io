@@ -1,7 +1,9 @@
 ---
 import ArticleLayout from '../layouts/ArticleLayout.astro';
+import BookOverviewLayout from '../layouts/BookOverviewLayout.astro';
+import ChapterReadingLayout from '../layouts/ChapterReadingLayout.astro';
 import CatalogLayout from '../layouts/CatalogLayout.astro';
-import { loadContent } from '../lib/content';
+import { bookType, loadContent } from '../lib/content';
 
 export async function getStaticPaths() {
   return (await loadContent()).routes();
@@ -9,4 +11,7 @@ export async function getStaticPaths() {
 
 const { section, scope, entry } = Astro.props;
 ---
-{entry ? <ArticleLayout {section} {entry} /> : <CatalogLayout {section} {scope} />}
+{!entry ? <CatalogLayout {section} {scope} />
+  : bookType(entry.data.type) ? <BookOverviewLayout {section} {entry} />
+  : entry.data.book ? <ChapterReadingLayout {section} {entry} />
+  : <ArticleLayout {section} {entry} />}

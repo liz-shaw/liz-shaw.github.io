@@ -4,7 +4,7 @@ import Icon from './Icon.astro';
 import { libraryKinds, taxonomy } from '../config/taxonomy';
 import { bookType, type loadContent, tagId, tagLabel, type CatalogEntry } from '../lib/content';
 
-interface Props { entry: CatalogEntry; site: Awaited<ReturnType<typeof loadContent>>; heading: 'h3' | 'h4' }
+interface Props { entry: CatalogEntry; site: Awaited<ReturnType<typeof loadContent>>; heading: 'h2' | 'h3' | 'h4' }
 const { entry, site, heading: Heading } = Astro.props;
 const { data } = entry;
 const date = data.section === 'blog' ? data.created : data.updated ?? data.created;
@@ -12,15 +12,14 @@ const labels = [data.subject && taxonomy[data.subject].label, data.topicLabel].m
 const shownTags = data.tags.filter((tag) => !labels.includes(tagLabel(tag).toLowerCase()));
 const libraryKind = bookType(data.type) ? libraryKinds[data.type] : undefined;
 const isBook = Boolean(libraryKind);
-const cover = isBook && data.cover ? site.resolveLink(entry, data.cover, true) : undefined;
-const coverArt = data.cover === 'matrix' || data.cover === 'graph' || data.cover === 'tree' ? data.cover : 'curve';
+const readingEntry = isBook ? site.chaptersOf(entry)[0] ?? entry : entry;
 ---
 <div class:list={['content-row', { 'book-row': isBook }]}
   data-row data-title={data.title} data-date={date ?? ''} data-tags={JSON.stringify(data.tags.map(tagId))}
   data-text={site.searchText(entry)}>
-  {isBook && (cover ? <img class="bookcover" src={cover} alt="" loading="lazy" /> : <BookCover variant={coverArt} />)}
+  {isBook && <BookCover {entry} {site} />}
   <div class="row-info">
-    <Heading><a href={site.href(entry)} lang={data.language}>{data.title}</a></Heading>
+    <Heading><a href={site.href(readingEntry)} lang={data.language}>{data.title}</a></Heading>
     {data.description && <p lang={data.language}>{data.description}</p>}
     {data.citation && <p>{data.citation}</p>}
     {data.technologies.length > 0 && <p>{data.technologies.join(' · ')}</p>}

@@ -60,12 +60,33 @@ function filterRows() {
 query.addEventListener('input', filterRows);
 sort.addEventListener('change', sortRows);
 checkboxes.forEach((checkbox) => checkbox.addEventListener('change', filterRows));
-clear.addEventListener('click', () => {
+function resetFilters() {
   query.value = '';
   checkboxes.forEach((checkbox) => { checkbox.checked = false; });
   filterRows();
+}
+
+clear.addEventListener('click', () => {
+  resetFilters();
   query.focus();
 });
+
+for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-catalog-topic][href^="#"]')) {
+  link.addEventListener('click', (event) => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (!target) return;
+
+    event.preventDefault();
+    if (target.closest('[hidden]')) resetFilters();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      block: 'start',
+    });
+  });
+}
 tagMenu?.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && tagMenu.open) {
     event.preventDefault();

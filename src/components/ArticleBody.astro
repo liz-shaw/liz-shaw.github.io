@@ -9,16 +9,22 @@ import FilePreview from './FilePreview.astro';
 import { loadContent, type CatalogEntry } from '../lib/content';
 import { resolveMarkdownLinks } from '../lib/markdown-links';
 import 'katex/dist/katex.min.css';
+import '../styles/xmind.css';
 
 interface Props { entry: CatalogEntry; site: Awaited<ReturnType<typeof loadContent>> }
 const { entry, site } = Astro.props;
 const resolve = (href: string, image?: boolean) => site.resolveLink(entry, href, image);
 Astro.locals.resolveContentLink = resolve;
+const resolveEmbed = (href: string) => site.resolveXmindEmbed(entry, href);
+Astro.locals.resolveXmindEmbed = resolveEmbed;
 const Content = entry.data.format === 'mdx' ? (await render(entry)).Content : undefined;
 const markup = entry.data.format === 'markdown' && entry.rendered?.html
-  ? resolveMarkdownLinks(entry.rendered.html, resolve)
+  ? resolveMarkdownLinks(entry.rendered.html, (href, image, report) => site.resolveLink(entry, href, image, report), entry.data.file, resolveEmbed)
   : undefined;
 ---
 {Content && <Content components={{ a: ContentAnchor, img: ContentImage, Equation, Callout, Disclosure }} />}
 {markup && <Fragment set:html={markup} />}
 {!['markdown', 'mdx'].includes(entry.data.format) && <FilePreview {entry} />}
+<script>
+  import '../scripts/xmind-reader';
+</script>

@@ -1,0 +1,8 @@
+---
+interface Props { source: string; download: string; title: string; href?: string }
+const { source, download, title, href } = Astro.props;
+---
+<letzi-xmind data-source={source} data-title={title}>
+  {href && <><a href={href}>{title}</a>{' '}</>}
+  <a href={download} download>Download XMind</a>
+</letzi-xmind>

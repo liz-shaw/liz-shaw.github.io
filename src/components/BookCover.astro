@@ -1,8 +1,40 @@
 ---
-interface Props { variant: 'curve' | 'matrix' | 'tree' | 'graph' }
-const { variant } = Astro.props;
+import type { Subject } from '../config/taxonomy';
+import type { CatalogEntry, loadContent } from '../lib/content';
+
+interface Props { entry: CatalogEntry; site: Awaited<ReturnType<typeof loadContent>>; featured?: boolean }
+const { entry, site, featured = false } = Astro.props;
+const { cover, subject, topicId } = entry.data;
+const pixelArt = {
+  circuit: ['.......#...', '..##..###..', '..##...#...', '...#...#...', '...#...#...', '###########', '...#.......', '...#####...', '.......#...', '......###..'],
+  wave: ['....#......', '...###.....', '..##.#.....', '..#..##....', '.##...#...#', '.#....##..#', '##.....#.##', '.......###.', '........#..'],
+  grid: ['###########', '#..#...#..#', '#..#...#..#', '###########', '#..#...#..#', '#..#...#..#', '###########', '#..#...#..#', '#..#...#..#', '###########'],
+  network: ['###.....###', '###.....###', '.#.......#.', '.##.....##.', '..#######..', '.....#.....', '.....#.....', '....###....', '....###....'],
+  terminal: ['###########', '#.........#', '#.#.......#', '#..#......#', '#...#.....#', '#..#..###.#', '#.#.......#', '#.........#', '###########'],
+  gear: ['....###....', '..##.#.##..', '..#.....#..', '.##.###.##.', '.#..#.#..#.', '.##.###.##.', '..#.....#..', '..##.#.##..', '....###....'],
+} as const;
+type Variant = keyof typeof pixelArt | 'curve' | 'matrix' | 'tree' | 'graph';
+const subjectCover: Record<Subject, Variant> = {
+  mathematics: 'curve', 'computer-science': 'circuit', 'artificial-intelligence': 'network', 'machine-learning': 'network',
+  'software-engineering': 'terminal', engineering: 'gear', robotics: 'gear', 其他: 'curve',
+};
+const topicCover: Record<string, Variant> = {
+  'quantum-computing': 'wave', optimization: 'curve', 'linear-algebra': 'matrix', probability: 'grid',
+  algorithms: 'tree', architecture: 'circuit', networks: 'network', databases: 'grid',
+  'operating-systems': 'terminal', 'deep-learning': 'network', 'reinforcement-learning': 'graph',
+  testing: 'grid', robotics: 'gear', control: 'wave',
+};
+const named = cover && (Object.hasOwn(pixelArt, cover) || ['curve', 'matrix', 'tree', 'graph'].includes(cover));
+const topic = topicId && Object.hasOwn(topicCover, topicId) ? topicCover[topicId] : undefined;
+const variant = named ? cover as Variant : topic ?? (subject && subjectCover[subject]) ?? 'curve';
+const url = cover && !named ? site.resolveLink(entry, cover, true) : undefined;
+const pixels = Object.hasOwn(pixelArt, variant) ? pixelArt[variant as keyof typeof pixelArt] : [];
 ---
-<svg class="bookcover" viewBox="0 0 40 54" aria-hidden="true">
+{url ? <img class="bookcover" src={url} alt="" loading={featured ? 'eager' : 'lazy'} /> :
+<svg class="bookcover" data-cover={variant} viewBox="0 0 40 54" aria-hidden="true">
+  {pixels.map((row, y) => [...row].map((pixel, x) => pixel === '#' &&
+    <rect x={4 + x * 3} y={11 + y * 3} width="3" height="3" shape-rendering="crispEdges"
+      fill={x >= 4 && x <= 6 ? 'var(--accent)' : 'currentColor'} />))}
   {variant === 'curve' && <>
     <path d="M5 6V43H35 M9 10Q20 68 32 10" fill="none" stroke="currentColor" stroke-width="1.6" />
     <rect x="18" y="37" width="4" height="4" fill="var(--accent)" />
@@ -23,4 +55,15 @@ const { variant } = Astro.props;
     <rect x="18" y="38" width="4" height="4" fill="currentColor" />
   </>}
   <path d="M2 50H38" stroke="var(--line)" stroke-width=".7" />
-</svg>
+</svg>}
+<style>
+  .bookcover {
+    display: block;
+    inline-size: var(--cover-width, 56px);
+    block-size: auto;
+    aspect-ratio: 40 / 54;
+    flex-shrink: 0;
+    border: 1px solid var(--control);
+    object-fit: contain;
+  }
+</style>

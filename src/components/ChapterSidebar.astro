@@ -1,29 +1,24 @@
 ---
-import Icon from './Icon.astro';
 import ChapterTree from './ChapterTree.astro';
+import DirectoryDisclosure from './DirectoryDisclosure.astro';
 import type { ChapterLink } from '../lib/content';
 
-interface Heading { label: string; href: string; depth: number }
-interface Props { title: string; chapters: ChapterLink[]; headings: Heading[]; bookIntroduction?: boolean }
-const { title, chapters, headings, bookIntroduction = false } = Astro.props;
+interface Props {
+  chapters: ChapterLink[];
+  numbers: Map<string, number>;
+  outline: { label: string; href: string; depth: number }[];
+  bookHref: string;
+  wideCanvas?: boolean;
+}
+const { chapters, numbers, outline, bookHref, wideCanvas = false } = Astro.props;
 ---
 <aside class="chapter-sidebar">
-  <details open data-responsive-disclosure>
-    <summary><Icon name="panel" /> Contents</summary>
-    <nav aria-label="Contents">
-      <h2>{title}</h2>
-      {(bookIntroduction || !chapters.length) && headings.length > 0 &&
-        <ul class="chapter-links">
-          {headings.map((heading) => <li class:list={{ nested: heading.depth > 2 }}>
-            <a class="chapter-link" data-heading href={heading.href}>{heading.label}</a>
-          </li>)}
-        </ul>}
-      {chapters.length > 0 && <ChapterTree nodes={chapters} {headings} />}
+  <DirectoryDisclosure label="Chapters" directoryKey={`chapters:${bookHref}`}>
+    <nav class="chapter-directory" aria-label="Chapters">
+      <ChapterTree nodes={chapters} {numbers} {outline} />
     </nav>
-  </details>
+  </DirectoryDisclosure>
 </aside>
 <div class="resize" id="chapter-resize" role="separator" tabindex="0"
-  aria-label="Resize contents" aria-orientation="vertical" aria-valuemin="180" aria-valuemax="400" aria-valuenow="240"></div>
-<script>
-  import '../scripts/disclosure';
-</script>
+  aria-label="Resize chapters" aria-orientation="vertical" aria-valuemin={wideCanvas ? '180' : '200'}
+  aria-valuemax="220" aria-valuenow={wideCanvas ? '200' : '216'}></div>

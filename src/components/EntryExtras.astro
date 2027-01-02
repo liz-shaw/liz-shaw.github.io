@@ -1,0 +1,38 @@
+---
+import FilePreview from './FilePreview.astro';
+import Icon from './Icon.astro';
+import type { CatalogEntry, loadContent } from '../lib/content';
+
+interface Props {
+  entry: CatalogEntry;
+  site: Awaited<ReturnType<typeof loadContent>>;
+  part: 'sources' | 'references';
+}
+const { entry, site, part } = Astro.props;
+const { data } = entry;
+const attachments = part === 'references' ? site.attachmentsOf(entry) : [];
+const related = part === 'references' ? site.relatedTo(entry) : [];
+---
+{part === 'sources' && (data.citation || data.source || data.repository || data.environment || data.artifacts.length > 0) &&
+  <div class="source-details">
+    {data.citation && <><h2>Citation</h2><p>{data.citation}</p></>}
+    {data.source && <div>
+      <a href={data.source}>{data.section === 'resources' ? 'Open resource' : 'External source'} <Icon name="external" /></a>
+      {data.access && <span class="muted"> · {data.access}</span>}
+    </div>}
+    {data.repository && <a href={data.repository}>Repository <Icon name="external" /></a>}
+    {data.environment && <><h2>Environment</h2><p>{data.environment}</p></>}
+    {data.artifacts.length > 0 && <ul>{data.artifacts.map((url, i) =>
+      <li><a href={url}>Artifact {i + 1} <Icon name="external" /></a></li>)}</ul>}
+  </div>}
+{attachments.length > 0 && <section aria-labelledby="letzi-attachments">
+  <h2 id="letzi-attachments" class="mark">Attachments</h2>
+  {attachments.map((attachment) => <details class="attachment">
+    <summary>{attachment.data.title}</summary>
+    <div class="prose"><FilePreview entry={attachment} /></div>
+  </details>)}
+</section>}
+{related.length > 0 && <section aria-labelledby="letzi-related">
+  <h2 id="letzi-related" class="mark">Related Knowledge</h2>
+  <ul>{related.map((target) => <li><a href={site.href(target)} lang={target.data.language}>{target.data.title}</a></li>)}</ul>
+</section>}

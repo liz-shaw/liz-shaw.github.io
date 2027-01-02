@@ -1,0 +1,66 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import ArticleBody from '../components/ArticleBody.astro';
+import BookCover from '../components/BookCover.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ChapterTree from '../components/ChapterTree.astro';
+import EntryExtras from '../components/EntryExtras.astro';
+import type { ContentSection } from '../config/site';
+import { loadContent, type CatalogEntry } from '../lib/content';
+import '../styles/reader.css';
+
+interface Props { section: ContentSection; entry: CatalogEntry }
+const { section, entry } = Astro.props;
+const { data } = entry;
+const site = await loadContent();
+const chapters = site.chaptersOf(entry);
+const numbers = new Map(chapters.map((chapter, index) => [site.href(chapter), index + 1]));
+const introduction = entry.rendered?.html?.trim() || data.format === 'mdx';
+---
+<BaseLayout {section} title={data.title} description={data.description}>
+  <div class="page book-overview">
+    <Breadcrumbs items={site.crumbs(entry).slice(0, -1)} />
+    <header class="book-hero">
+      <BookCover {entry} {site} featured />
+      <div class="book-details">
+        <h1 class="mark" lang={data.language}>{data.title}</h1>
+        {data.description && <p class="book-description" lang={data.language}>{data.description}</p>}
+        <p class="book-meta">{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</p>
+        {chapters[0] && <a class="book-start" href={site.href(chapters[0])}>Start reading <span aria-hidden="true">→</span></a>}
+      </div>
+    </header>
+    {introduction && <div class="book-introduction reading-inner">
+      <div class="prose" lang={data.language}><ArticleBody {entry} {site} /></div>
+    </div>}
+    <section class="book-chapter-list" aria-labelledby="book-chapters">
+      <h2 id="book-chapters" class="mark">Chapters</h2>
+      {chapters.length ? <nav aria-labelledby="book-chapters"><ChapterTree nodes={site.chapterTree(entry)} {numbers} /></nav>
+        : <p class="muted">No chapters yet.</p>}
+    </section>
+    <EntryExtras {entry} {site} part="sources" />
+    <EntryExtras {entry} {site} part="references" />
+  </div>
+</BaseLayout>
+<style>
+  .book-overview { max-width: min(var(--page-width), 55rem); }
+  .book-hero {
+    --cover-width: 96px;
+    display: grid;
+    grid-template-columns: var(--cover-width) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(14px, 2.3vw, 24px);
+    padding-block: 4px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .book-details h1 { margin: 0; font-size: clamp(24px, 3.5vw, 34px); }
+  .book-description { max-inline-size: 60ch; margin: 6px 0; font: 16px/1.65 var(--serif); }
+  .book-meta { margin: 6px 0 9px; color: var(--muted); font: 13px/1.5 var(--ui); }
+  .book-start { display: inline-flex; gap: 10px; padding: 8px 13px; background: var(--accent); color: var(--onaccent); text-decoration: none; font-size: 14px; }
+  .book-start:hover { text-decoration: underline; background: var(--accent); }
+  .book-introduction { margin: 16px 0 0; }
+  .book-chapter-list { margin-block: 20px; }
+  .book-chapter-list h2 { margin-block: 0 8px; }
+  @media (max-width: 600px) {
+    .book-description { font-size: 15px; }
+  }
+</style>

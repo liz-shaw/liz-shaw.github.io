@@ -1,0 +1,147 @@
+.reader-layout.xmind-reader-layout { --side: 200px; max-inline-size: none; }
+.xmind-reader-layout > .reader > .reading-inner { max-inline-size: none; }
+@media (width >= 1001px) {
+  .reader-layout.xmind-reader-layout.with-chapters {
+    grid-template-columns: var(--side) 6px minmax(0, 1fr);
+    max-inline-size: none;
+  }
+  .reader-layout.xmind-reader-layout.with-outline:not(.with-chapters, .focus) {
+    grid-template-columns: 190px minmax(0, 1fr);
+    max-inline-size: none;
+  }
+  .reader-layout.xmind-reader-layout.focus { max-inline-size: none; }
+}
+.xmind-reader-layout .xmind-viewport { block-size: 80vh; block-size: 80dvh; }
+
+letzi-xmind {
+  display: block;
+  min-inline-size: 0;
+  margin-block: 1rem;
+  color: var(--ink);
+  background: var(--bg);
+  font: 13px/1.5 var(--ui);
+}
+letzi-xmind .xmind-status {
+  margin: .5rem 0;
+  color: var(--muted);
+}
+letzi-xmind .xmind-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block: 8px;
+}
+letzi-xmind :is(.xmind-tools select, .xmind-search input) {
+  border: 1px solid var(--control);
+  border-radius: 0;
+  padding: 7px;
+  background: var(--bg);
+  max-inline-size: 100%;
+}
+letzi-xmind .xmind-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+}
+letzi-xmind .xmind-search input { inline-size: 10rem; min-inline-size: 0; }
+letzi-xmind button:disabled { opacity: .55; cursor: default; }
+letzi-xmind .xmind-result-count { color: var(--muted); }
+letzi-xmind .xmind-viewport {
+  position: relative;
+  inline-size: 100%;
+  block-size: clamp(280px, 55svh, 620px);
+  border: 1px solid var(--line);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: none;
+  cursor: grab;
+}
+letzi-xmind .xmind-viewport.is-dragging { cursor: grabbing; user-select: none; }
+letzi-xmind .xmind-stage { position: relative; overflow: hidden; margin-inline: auto; }
+letzi-xmind .xmind-canvas { position: absolute; inset: 0 auto auto 0; transform-origin: top left; }
+letzi-xmind .xmind-edges {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  pointer-events: none;
+  overflow: visible;
+}
+letzi-xmind .xmind-edges path { fill: none; stroke: var(--line); stroke-width: 1.5; }
+letzi-xmind .xmind-edges .xmind-relationship { stroke: var(--accent); stroke-dasharray: 4 3; }
+letzi-xmind .xmind-edges text { fill: var(--ink); font: 11px var(--ui); text-anchor: middle; }
+letzi-xmind .xmind-node {
+  position: absolute;
+  inline-size: max-content;
+  max-inline-size: 322px;
+  padding: 6px 8px;
+  border: 1px solid var(--node-border, var(--line));
+  background: var(--node-fill, var(--bg));
+  color: var(--node-ink, var(--ink));
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+letzi-xmind .xmind-node-heading { display: flex; gap: 4px; align-items: flex-start; }
+letzi-xmind .xmind-node-heading > span { min-inline-size: 0; }
+letzi-xmind .xmind-node button {
+  padding: 0 4px;
+  min-block-size: 20px;
+  border-color: currentColor;
+  background: var(--bg);
+  color: var(--ink);
+  font: 12px/1.4 var(--ui);
+}
+letzi-xmind .xmind-node button:hover { background: var(--hover); }
+letzi-xmind .xmind-node .xmind-fold {
+  flex: 0 0 auto;
+  inline-size: 19px;
+  block-size: 19px;
+  min-block-size: 0;
+  padding: 0;
+  line-height: 1;
+}
+letzi-xmind .xmind-root { font-weight: 700; }
+letzi-xmind .xmind-detached { border-style: dashed; }
+letzi-xmind .xmind-image-only { padding: 0; }
+letzi-xmind .xmind-node .xmind-image-trigger {
+  display: block;
+  border: 0;
+  padding: 0;
+  min-block-size: 0;
+  max-inline-size: 100%;
+  background: transparent;
+  cursor: zoom-in;
+}
+letzi-xmind .xmind-node-heading + .xmind-image-trigger { margin-block-start: 5px; }
+letzi-xmind .xmind-image-trigger img { display: block; max-inline-size: 100%; block-size: auto; }
+letzi-xmind .xmind-image-dialog {
+  inline-size: fit-content;
+  max-inline-size: calc(100vw - 24px);
+  max-block-size: calc(100dvh - 24px);
+  padding: 10px;
+}
+letzi-xmind .xmind-image-tools { display: flex; justify-content: end; gap: 8px; margin-block-end: 8px; }
+letzi-xmind .xmind-image-view { overflow: auto; min-inline-size: 0; min-block-size: 0; max-block-size: 80dvh; }
+letzi-xmind .xmind-image-view img { display: block; margin-inline: auto; max-inline-size: 100%; max-block-size: 80dvh; object-fit: contain; }
+letzi-xmind .xmind-image-dialog.is-actual-size img { max-inline-size: none; max-block-size: none; }
+letzi-xmind .xmind-match { outline: 1px solid var(--accent); }
+letzi-xmind .xmind-selected { outline: 2px solid var(--accent); }
+letzi-xmind .xmind-notes {
+  max-block-size: 24svh;
+  overflow: auto;
+  border-block-start: 1px solid var(--line);
+  padding-block: 8px;
+  white-space: pre-wrap;
+}
+letzi-xmind:fullscreen {
+  display: flex;
+  flex-direction: column;
+  padding: 12px var(--gutter);
+  margin: 0;
+}
+letzi-xmind:fullscreen .xmind-viewport { flex: 1; block-size: auto; min-block-size: 0; }
+letzi-xmind .xmind-original img { max-block-size: 35svh; }

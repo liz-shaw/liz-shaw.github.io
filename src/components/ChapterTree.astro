@@ -1,21 +1,27 @@
 ---
 import type { ChapterLink } from '../lib/content';
-interface Heading { label: string; href: string; depth: number }
-interface Props { nodes: ChapterLink[]; headings?: Heading[] }
-const { nodes, headings = [] } = Astro.props;
+import HeadingOutline from './HeadingOutline.astro';
+interface Props {
+  nodes: ChapterLink[];
+  numbers?: Map<string, number>;
+  outline?: { label: string; href: string; depth: number }[];
+}
+const { nodes, numbers, outline = [] } = Astro.props;
 ---
 <ul class="chapter-links">
   {nodes.map((node) => <li>
     {node.href
-      ? <a class="chapter-link" href={node.href} aria-current={node.current ? 'page' : undefined}>{node.label}</a>
+      ? <a class="chapter-link" href={node.href} lang={node.language} data-chapter-link aria-current={node.current ? 'page' : undefined}>
+        {numbers?.has(node.href) && <span class="chapter-number" aria-hidden="true">{String(numbers.get(node.href)).padStart(2, '0')}</span>}
+        {node.label}
+      </a>
       : <span class="chapter-group">{node.label}</span>}
-    {node.current && headings.length > 0 && <ul class="heading-links">
-      {headings.map((heading) => <li class:list={{ nested: heading.depth > 2 }}>
-        <a class="chapter-link" data-heading href={heading.href}>{heading.label}</a>
-      </li>)}
-    </ul>}
+    {node.current && outline.length > 0 && <details class="chapter-outline" data-directory-branch={Astro.url.pathname}>
+      <summary>On this page</summary>
+      <HeadingOutline items={outline} />
+    </details>}
     {!!node.children?.length && <div class="chapter-branches">
-      <Astro.self nodes={node.children} {headings} />
+      <Astro.self nodes={node.children} {numbers} {outline} />
     </div>}
   </li>)}
 </ul>

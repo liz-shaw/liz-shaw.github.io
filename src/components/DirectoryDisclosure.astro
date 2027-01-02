@@ -1,0 +1,104 @@
+---
+interface Props { label: string; directoryKey: string }
+const { label, directoryKey } = Astro.props;
+---
+<details open data-directory-key={directoryKey}>
+  <summary>{label}</summary>
+  <slot />
+</details>
+<script is:inline>
+  (() => {
+    // Restore before the sidebar can paint in its default position.
+    const details = document.currentScript.previousElementSibling;
+    const narrow = matchMedia('(width < 1001px)');
+    let compact = narrow.matches;
+    const nav = details.querySelector(':scope > nav');
+    const chapters = [...nav?.querySelectorAll('[data-chapter-link]') ?? []];
+    const branches = [...details.querySelectorAll('[data-directory-branch]')].map((panel) => ({
+      panel,
+      key: panel.dataset.directoryBranch,
+      initiallyOpen: panel.open,
+    }));
+    let state;
+    let scrollTop = 0;
+    let chapterAnchor;
+    let clickedChapter;
+
+    const storageKey = () => `letzi-directory:${compact ? 'narrow' : 'wide'}:${details.dataset.directoryKey}`;
+
+    function restoreScroll() {
+      if (!nav?.clientHeight) return;
+      if (chapterAnchor) {
+        const chapter = chapters.find((link) => link.pathname === chapterAnchor.path);
+        // Expanded headings can change the chapter's offset between pages.
+        if (chapter) scrollTop = nav.scrollTop + chapter.getBoundingClientRect().top
+          - nav.getBoundingClientRect().top - chapterAnchor.offset;
+        chapterAnchor = undefined;
+      }
+      nav.scrollTop = scrollTop;
+      scrollTop = nav.scrollTop;
+    }
+
+    function sync() {
+      state = {};
+      try { state = JSON.parse(sessionStorage.getItem(storageKey())) ?? {}; } catch {}
+      scrollTop = state.scrollTop ?? 0;
+      chapterAnchor = state.path !== location.pathname ? state.chapterAnchor : undefined;
+      details.open = state.open ?? !compact;
+      for (const item of branches) {
+        item.panel.open = state.branches?.[item.key] ?? item.initiallyOpen;
+      }
+      restoreScroll();
+    }
+
+    function captureChapter() {
+      if (!nav?.clientHeight || !chapters.length) return chapterAnchor;
+      const bounds = nav.getBoundingClientRect();
+      const chapter = clickedChapter ?? chapters.find((link) => {
+        const row = link.getBoundingClientRect();
+        return row.bottom > bounds.top && row.top < bounds.bottom;
+      });
+      if (chapter) return { path: chapter.pathname, offset: chapter.getBoundingClientRect().top - bounds.top };
+      const parentChapter = chapters.findLast((link) => link.getBoundingClientRect().top < bounds.top);
+      if (parentChapter) return { path: parentChapter.pathname, offset: 0 };
+    }
+
+    function save(anchor = chapterAnchor) {
+      const openBranches = { ...state.branches };
+      for (const item of branches) {
+        openBranches[item.key] = item.panel.open;
+      }
+      try {
+        sessionStorage.setItem(storageKey(), JSON.stringify({
+          path: location.pathname, open: details.open, scrollTop, branches: openBranches, chapterAnchor: anchor,
+        }));
+      } catch {}
+    }
+
+    sync();
+    nav?.addEventListener('scroll', () => {
+      if (compact === narrow.matches && nav.clientHeight) scrollTop = nav.scrollTop;
+    }, { passive: true });
+    details.addEventListener('toggle', restoreScroll);
+    nav?.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      clickedChapter = event.target.closest('[data-chapter-link]');
+    });
+    narrow.addEventListener('change', () => {
+      save();
+      compact = narrow.matches;
+      sync();
+    });
+    addEventListener('pagehide', () => {
+      if (compact === narrow.matches && nav?.clientHeight) scrollTop = nav.scrollTop;
+      save(captureChapter());
+    });
+    addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        clickedChapter = undefined;
+        compact = narrow.matches;
+        sync();
+      }
+    });
+  })();
+</script>

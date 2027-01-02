@@ -18,21 +18,19 @@ const scoped = entries.filter((entry) => {
   return Object.entries(scope).every(([key, value]) => value === entryScope[key as keyof Scope]);
 });
 const path = site.categoryCrumbs(section, scope);
-const crumbs = path.map((crumb, index) => index === path.length - 1 ? { label: crumb.label } : crumb);
-const title = path.length > 1 ? `${path.at(-1)!.label} · ${navigation[section]}` : navigation[section];
+const title = path.at(-1)?.label ?? navigation[section];
 ---
 <BaseLayout {section} {title}>
-  <div class="page">
-    <div class="pagehead">
-      <h1 class="mark">{navigation[section]}</h1>
-      {section === 'personal' && <span class="muted">Selected public writing</span>}
-    </div>
-    <div class:list={{ 'catalog-layout': section !== 'blog' }}>
-      {section !== 'blog' && <Sidebar {section} {entries} {scope} />}
+  <div class="page catalog-page">
+    <header class="catalog-header">
+      {path.length > 1 && <Breadcrumbs items={path.slice(0, -1)} />}
+      <h1 class="mark">{title}</h1>
+    </header>
+    <div class="catalog-layout">
+      <Sidebar {section} {entries} {scope} />
       <div class="catalog-main" data-catalog>
-        {path.length > 1 && <Breadcrumbs items={crumbs} />}
         <FilterBar {section} entries={scoped} />
-        <ContentList {section} entries={scoped} {site} />
+        <ContentList {section} entries={scoped} {scope} {site} />
       </div>
     </div>
   </div>

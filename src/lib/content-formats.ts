@@ -11,11 +11,12 @@ const downloads = ['.zip', '.7z', '.tar', '.gz', '.txt', '.json', '.log', '.xlsx
 
 export function contentFormat(file: string): ContentFormat | undefined {
   const ext = extname(file).toLowerCase();
-  if (ext === '.md') return 'markdown';
+  if (ext === '.md' || ext === '.markdown') return 'markdown';
   if (ext === '.mdx') return 'mdx';
   if (ext === '.pdf') return 'pdf';
   if (ext === '.csv') return 'csv';
   if (ext === '.ipynb') return 'notebook';
+  if (ext === '.xmind') return 'xmind';
   if (imageExtensions.includes(ext)) return 'image';
   if (Object.hasOwn(codeLanguages, ext)) return 'code';
   if (downloads.includes(ext)) return 'download';

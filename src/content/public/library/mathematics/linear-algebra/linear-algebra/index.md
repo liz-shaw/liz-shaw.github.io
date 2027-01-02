@@ -1,14 +1,7 @@
 ---
-title: "Linear Algebra"
-description: "Course notes on vector spaces and linear maps."
-slug: linear-algebra
-language: en
-created: '2026-12-31'
-updated: '2026-12-31'
-example: true
-tags: [matrix-methods]
+title: Linear Algebra
 type: course-notes
-cover: matrix
+chapterOrder:
+  - 行列式.xmind
+  - 矩阵.xmind
 ---
-
-These sample course notes begin with the span of a set of vectors.

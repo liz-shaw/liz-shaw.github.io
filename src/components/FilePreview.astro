@@ -2,7 +2,8 @@
 import { posix } from 'node:path';
 import PdfViewer from './PdfViewer.astro';
 import Icon from './Icon.astro';
-import { fileHref, type CatalogEntry } from '../lib/content';
+import XmindViewer from './XmindViewer.astro';
+import { fileHref, xmindDataHref, type CatalogEntry } from '../lib/content';
 import { csvPreview, highlightFile, notebookPreview, readPreview } from '../lib/file-preview';
 
 interface Props { entry: CatalogEntry }
@@ -28,7 +29,8 @@ if (['csv', 'notebook', 'code'].includes(data.format)) {
 }
 ---
 <section class="file-preview" aria-label={data.title}>
-  {data.format === 'pdf' ? <PdfViewer {href} title={data.title} status={data.pdfStatus} /> : <>
+  {data.format === 'pdf' ? <PdfViewer {href} title={data.title} status={data.pdfStatus} /> :
+    data.format === 'xmind' ? <XmindViewer source={xmindDataHref(entry)} download={href} title={data.title} /> : <>
     {data.format === 'image' && <figure>
       <a href={href} target="_blank" rel="noopener">
         <img src={href} alt={data.caption ?? data.title} loading="lazy" />

@@ -1,8 +1,8 @@
 import { readFile, stat } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { extname } from 'node:path';
 import { parse } from 'csv-parse/sync';
 import { codeToHtml } from 'shiki';
-import { contentRoot } from './content-files';
+import { publicFile, publicRoot } from './public-path';
 import { codeLanguages } from './content-formats';
 
 const maxBytes = 2 * 1024 * 1024;
@@ -11,8 +11,8 @@ const asText = (value: unknown): string => typeof value === 'string' ? value
   : Array.isArray(value) ? value.filter((line) => typeof line === 'string').join('') : '';
 
 export async function readPreview(file: string) {
-  const path = join(process.cwd(), contentRoot, file);
   try {
+    const path = await publicFile(await publicRoot(process.cwd()), file);
     if ((await stat(path)).size > maxBytes) return;
     return await readFile(path, 'utf8');
   } catch {

@@ -1,5 +1,8 @@
 ---
+import XmindViewer from './XmindViewer.astro';
 const { src = '', alt = '', title } = Astro.props;
-const url = typeof src === 'string' && Astro.locals.resolveContentLink?.(src, true);
+const embed = typeof src === 'string' ? Astro.locals.resolveXmindEmbed?.(src) : undefined;
+const url = !embed && typeof src === 'string' && Astro.locals.resolveContentLink?.(src, true);
 ---
-{url ? <img src={url} {alt} {title} loading="lazy" /> : <span>{alt}</span>}
+{embed ? <XmindViewer {...embed} title={alt || embed.title} /> :
+  url ? <img src={url} {alt} {title} loading="lazy" /> : <span>{alt}</span>}

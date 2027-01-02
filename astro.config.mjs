@@ -5,6 +5,7 @@ import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import safeContent from './scripts/safe-content.mjs';
+import markdownCompatibility from './scripts/markdown-compatibility.mjs';
 import pdfResources from './scripts/pdf-resources.mjs';
 import validateLinks from './scripts/validate-links.mjs';
 import validatePublic from './scripts/validate-public.mjs';
@@ -15,9 +16,10 @@ export default defineConfig({
   integrations: [validatePublic, mdx(), pdfResources, validateLinks],
   trailingSlash: 'ignore',
   prerenderConflictBehavior: 'error',
+  vite: { server: { watch: { followSymlinks: false } } },
   markdown: {
     processor: unified({
-      remarkPlugins: [safeContent, remarkMath],
+      remarkPlugins: [markdownCompatibility, safeContent, remarkMath],
       rehypePlugins: [rehypeKatex],
     }),
     shikiConfig: {

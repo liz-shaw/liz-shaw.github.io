@@ -29,13 +29,18 @@ theme.addEventListener('click', () => {
   try { localStorage.setItem('letzi-theme', value); } catch {}
 });
 
+let openedAt = 0;
 function setMenu(open: boolean, restoreFocus = false) {
+  if (open) openedAt = Math.max(0, window.scrollY);
   nav.classList.toggle('open', open);
   menu.setAttribute('aria-expanded', String(open));
   if (restoreFocus && menu.offsetWidth) menu.focus({ preventScroll: true });
 }
 
 menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+nav.addEventListener('click', (event) => {
+  if (event.target instanceof Element && event.target.closest('a')) setMenu(false);
+});
 document.addEventListener('keydown', (event) => {
   if (!event.defaultPrevented && event.key === 'Escape' && nav.classList.contains('open')) {
     setMenu(false, nav.contains(document.activeElement));
@@ -49,18 +54,25 @@ document.addEventListener('click', (event) => {
 narrow.addEventListener('change', () => setMenu(false, nav.contains(document.activeElement)));
 
 let compact = false;
+let previousY = Math.max(0, window.scrollY);
 function measureVisible() {
-  root.style.setProperty('--header-current-height', `${header.offsetHeight}px`);
+  const height = Math.ceil(header.getBoundingClientRect().height);
+  root.style.setProperty('--header-current-height', `${height}px`);
+  if (!compact) root.style.setProperty('--header-full-height', `${height}px`);
 }
 function measureExpanded() {
   header.classList.remove('compact');
-  root.style.setProperty('--header-full-height', `${header.offsetHeight}px`);
+  root.style.setProperty('--header-full-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
   header.classList.toggle('compact', compact);
   measureVisible();
 }
 
 function updateScroll() {
   const y = Math.max(0, window.scrollY);
+  if (nav.classList.contains('open') && y !== previousY && Math.abs(y - openedAt) > 12) {
+    setMenu(false, nav.contains(document.activeElement));
+  }
+  previousY = y;
   // Hysteresis prevents re-expansion near the collapse threshold.
   const next = compact ? y > 80 : y >= 220;
   if (next !== compact) {
@@ -82,18 +94,44 @@ function updateScroll() {
 
 let frame = 0;
 let needsMeasure = false;
-function schedule(measure: boolean) {
+let needsFragmentAlignment = false;
+
+function alignFragment() {
+  let target: HTMLElement | null;
+  try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
+  if (!target) return;
+  const top = target.getBoundingClientRect().top;
+  const expandedHeight = parseFloat(root.style.getPropertyValue('--header-full-height'));
+  // The browser may have positioned the fragment before the header became compact.
+  if (top >= -1 && top <= expandedHeight + 16 && Math.abs(top - header.getBoundingClientRect().bottom - 12) > 1) {
+    target.scrollIntoView();
+  }
+}
+
+function schedule(measure: boolean, align = false) {
   needsMeasure ||= measure;
+  needsFragmentAlignment ||= align;
   if (frame) return;
   frame = requestAnimationFrame(() => {
     frame = 0;
     if (needsMeasure) measureExpanded();
     needsMeasure = false;
     updateScroll();
+    if (needsFragmentAlignment) {
+      needsFragmentAlignment = false;
+      alignFragment();
+    }
   });
 }
 addEventListener('scroll', () => schedule(false), { passive: true });
 addEventListener('resize', () => schedule(true));
-addEventListener('pageshow', () => schedule(true));
+addEventListener('hashchange', () => schedule(false, true));
+addEventListener('pageshow', (event) => {
+  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  schedule(true, !event.persisted && navigation?.type !== 'back_forward');
+});
 measureExpanded();
+header.dataset.fixed = '';
+new ResizeObserver(measureVisible).observe(header);
+document.fonts.ready.then(() => schedule(true));
 updateScroll();

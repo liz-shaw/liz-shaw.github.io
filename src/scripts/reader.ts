@@ -1,18 +1,20 @@
 export {};
 
 const layout = document.querySelector<HTMLElement>('#reader-layout')!;
-const sidebar = layout.querySelector<HTMLDetailsElement>('.chapter-sidebar details');
 const separator = layout.querySelector<HTMLElement>('#chapter-resize');
 const header = document.querySelector<HTMLElement>('#site-header')!;
 const focus = layout.querySelector<HTMLButtonElement>('[data-focus]');
 const copy = layout.querySelector<HTMLButtonElement>('[data-copy-link]');
-const narrow = matchMedia('(max-width: 1000px)');
+const compactOutline = matchMedia('(width < 1001px)');
+const wideCanvas = layout.classList.contains('xmind-reader-layout');
 
 layout.querySelector('[data-print]')?.addEventListener('click', () => window.print());
 focus?.addEventListener('click', () => {
   const active = layout.classList.toggle('focus');
   focus.setAttribute('aria-pressed', String(active));
-  focus.querySelector('span')!.textContent = active ? 'Exit focus' : 'Focus';
+  const panel = separator ? 'chapters' : 'outline';
+  focus.querySelector('span')!.textContent = wideCanvas ? (active ? 'Show ' : 'Hide ') + panel
+    : active ? 'Exit focus' : 'Focus';
 });
 let copyReset = 0;
 copy?.addEventListener('click', async () => {
@@ -27,17 +29,21 @@ copy?.addEventListener('click', async () => {
   copyReset = window.setTimeout(() => { label.textContent = 'Copy link'; }, 1600);
 });
 
+const minWidth = Number(separator?.getAttribute('aria-valuemin') ?? 200);
+const maxWidth = Number(separator?.getAttribute('aria-valuemax') ?? 220);
+const initialWidth = Number(separator?.getAttribute('aria-valuenow') ?? 216);
+const widthKey = wideCanvas ? 'letzi-xmind-side' : 'letzi-side';
 function readWidth() {
-  try { return Number(localStorage.getItem('letzi-side')) || 240; } catch { return 240; }
+  try { return Number(localStorage.getItem(widthKey)) || initialWidth; } catch { return initialWidth; }
 }
 let width = readWidth();
 function setWidth(value: number) {
-  width = Math.max(180, Math.min(400, Math.round(value)));
+  width = Math.max(minWidth, Math.min(maxWidth, Math.round(value)));
   layout.style.setProperty('--side', `${width}px`);
   separator?.setAttribute('aria-valuenow', String(width));
 }
 function saveWidth() {
-  try { localStorage.setItem('letzi-side', String(width)); } catch {}
+  try { localStorage.setItem(widthKey, String(width)); } catch {}
 }
 setWidth(width);
 if (separator) {
@@ -55,7 +61,7 @@ if (separator) {
     saveWidth();
   });
   separator.addEventListener('keydown', (event) => {
-    const sizes: Record<string, number> = { ArrowLeft: width - 10, ArrowRight: width + 10, Home: 180, End: 400 };
+    const sizes: Record<string, number> = { ArrowLeft: width - 4, ArrowRight: width + 4, Home: minWidth, End: maxWidth };
     if (!Object.hasOwn(sizes, event.key)) return;
     event.preventDefault();
     setWidth(sizes[event.key]);
@@ -70,17 +76,19 @@ const outline = [...layout.querySelectorAll<HTMLAnchorElement>('[data-heading]')
 
 for (const { link, heading } of outline) {
   link.addEventListener('click', (event) => {
-    if (!narrow.matches || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!compactOutline.matches || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (sidebar) sidebar.open = false;
     if (location.hash !== link.hash) history.pushState(null, '', link.hash);
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
     heading.scrollIntoView();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (location.hash === link.hash) heading.scrollIntoView();
+    }));
   });
 }
 
-for (const heading of layout.querySelectorAll<HTMLElement>('.prose :is(h2,h3)[id]')) {
+for (const heading of layout.querySelectorAll<HTMLElement>('.prose :is(h2,h3,h4)[id]')) {
   const anchor = document.createElement('a');
   anchor.className = 'anchor';
   anchor.href = `#${encodeURIComponent(heading.id)}`;
@@ -106,4 +114,41 @@ if (outline.length) {
   addEventListener('scroll', scheduleOutline, { passive: true });
   addEventListener('resize', scheduleOutline);
   updateOutline();
+}
+
+const imageDialog = document.querySelector<HTMLDialogElement>('.image-dialog');
+const enlarged = imageDialog?.querySelector('img');
+const images = layout.querySelectorAll<HTMLImageElement>('.reader .prose img[src]');
+
+function onlyMedia(node: Node): boolean {
+  if (node.nodeType === Node.TEXT_NODE) return /^[\s\u200b]*$/u.test(node.textContent ?? '');
+  if (!(node instanceof HTMLElement)) return node.nodeType === Node.COMMENT_NODE;
+  if (node.matches('img, br, source')) return true;
+  return node.matches('p, a, span, em, strong, picture') && [...node.childNodes].every(onlyMedia);
+}
+
+for (const block of layout.querySelectorAll<HTMLElement>('.reader .prose :is(p, li):has(img[src])')) {
+  if ([...block.childNodes].every(onlyMedia)) block.classList.add('standalone-media');
+}
+
+if (imageDialog && enlarged && typeof imageDialog.showModal === 'function') {
+  for (const image of images) {
+    if (image.closest('a, button')) continue;
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'image-zoom';
+    trigger.setAttribute('aria-label', image.alt ? `Enlarge image: ${image.alt}` : 'Enlarge image');
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    image.replaceWith(trigger);
+    trigger.append(image);
+    trigger.addEventListener('click', () => {
+      enlarged.src = image.currentSrc || image.src;
+      enlarged.alt = image.alt;
+      imageDialog.showModal();
+    });
+  }
+  imageDialog.addEventListener('click', (event) => {
+    if (event.target === imageDialog) imageDialog.close();
+  });
+  imageDialog.addEventListener('close', () => enlarged.removeAttribute('src'));
 }

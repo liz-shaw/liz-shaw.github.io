@@ -1,0 +1,10 @@
+---
+interface Props { items: { label: string; href: string; depth: number }[] }
+const { items } = Astro.props;
+const firstLevel = Math.min(...items.map(({ depth }) => depth));
+---
+<ul class="chapter-links heading-outline">
+  {items.map(({ label, href, depth }) => <li style={`--heading-indent: ${depth - firstLevel}`}>
+    <a class="chapter-link" data-heading href={href}>{label}</a>
+  </li>)}
+</ul>

@@ -1,11 +1,13 @@
 ---
 import ContentRow from './ContentRow.astro';
 import { personalCategories, taxonomy, type PersonalCategory, type Subject } from '../config/taxonomy';
-import { catalogTopics, categoryHref, type loadContent, type CatalogEntry } from '../lib/content';
+import { catalogGroupId, catalogTopics, categoryHref, type loadContent, type CatalogEntry, type Scope } from '../lib/content';
 import type { ContentSection } from '../config/site';
 
-interface Props { section: ContentSection; entries: CatalogEntry[]; site: Awaited<ReturnType<typeof loadContent>> }
-const { section, entries, site } = Astro.props;
+interface Props { section: ContentSection; entries: CatalogEntry[]; scope: Scope; site: Awaited<ReturnType<typeof loadContent>> }
+const { section, entries, scope, site } = Astro.props;
+const flat = !!(scope.topic || scope.category);
+const flatTopicId = scope.subject && scope.topic ? catalogGroupId(scope.subject, scope.topic) : undefined;
 const yearOf = (entry: CatalogEntry) => entry.data.created?.slice(0, 4) ?? 'Undated';
 const years = [...new Set(entries.map(yearOf))];
 const uncategorized = entries.filter(({ data }) => !data.subject);
@@ -15,8 +17,10 @@ const subjects = (Object.keys(taxonomy) as Subject[]).flatMap((subject) => {
 });
 ---
 <div data-results>
-  {section === 'blog' ? years.map((year) =>
-    <section class="group" data-group>
+  {flat ? <div class="direct-results" id={flatTopicId} tabindex={flatTopicId ? -1 : undefined} data-rows>
+    {entries.map((entry) => <ContentRow {entry} {site} heading="h2" />)}
+  </div> : section === 'blog' ? years.map((year) =>
+    <section class="group" id={`year-${year.toLowerCase()}`} data-group>
       <h2>{year}</h2>
       <div data-rows>
         {entries.filter((entry) => yearOf(entry) === year).map((entry) =>
@@ -30,11 +34,16 @@ const subjects = (Object.keys(taxonomy) as Subject[]).flatMap((subject) => {
       <h2><a href={categoryHref(section, { category: category as PersonalCategory })}>{label}</a></h2>
       <div data-rows>{items.map((entry) => <ContentRow {entry} {site} heading="h3" />)}</div>
     </section>;
-  }) : <>
-    {subjects.map(({ subject, label, topics }) => <section class="group" data-group>
-      <h2><a href={categoryHref(section, { subject })}>{label}</a></h2>
-      {topics.map(({ id, label, items }) => <section class="topic-group" data-group>
-        <h3><a href={categoryHref(section, { subject, topic: id })}>{label}</a></h3>
+  }) : scope.subject ? catalogTopics(entries, scope.subject).map(({ id, label, items }) =>
+    <section class="topic-group subject-topic" id={catalogGroupId(scope.subject!, id)} tabindex="-1" data-group>
+      <h2><span class="topic-label">{label}</span></h2>
+      <div data-rows>{items.map((entry) => <ContentRow {entry} {site} heading="h3" />)}</div>
+    </section>
+  ) : <>
+    {subjects.map(({ subject, label, topics }) => <section class="group" id={catalogGroupId(subject)} data-group>
+      <h2>{label}</h2>
+      {topics.map(({ id, label, items }) => <section class="topic-group" id={catalogGroupId(subject, id)} tabindex="-1" data-group>
+        <h3><span class="topic-label">{label}</span></h3>
         <div data-rows>
           {items.map((entry) => <ContentRow {entry} {site} heading="h4" />)}
         </div>

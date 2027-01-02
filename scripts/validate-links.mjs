@@ -1,11 +1,18 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
 
 const origin = 'https://letzi.invalid';
 
-function inspect(node, ids, links, duplicateIds) {
+function inspect(node, ids, links, duplicateIds, diagnostics) {
+  const diagnostic = node.attrs?.find((attribute) => attribute.name === 'data-letzi-issue')?.value;
+  if (diagnostic) diagnostics.push({
+    kind: diagnostic,
+    file: node.attrs.find((attribute) => attribute.name === 'data-letzi-source')?.value,
+    detail: node.attrs.find((attribute) => attribute.name === 'data-letzi-target')?.value
+      ?? 'A local path or unsupported URL scheme was blocked.',
+  });
   const id = node.attrs?.find((attribute) => attribute.name === 'id')?.value;
   if (id) {
     if (ids.has(id)) duplicateIds.add(id);
@@ -19,19 +26,26 @@ function inspect(node, ids, links, duplicateIds) {
     const src = node.attrs.find((attribute) => attribute.name === 'src')?.value;
     if (src) links.push(src);
   }
-  for (const child of node.childNodes ?? []) inspect(child, ids, links, duplicateIds);
+  if (node.tagName === 'letzi-xmind') {
+    const src = node.attrs.find((attribute) => attribute.name === 'data-source')?.value;
+    if (src) links.push(src);
+  }
+  for (const child of node.childNodes ?? []) inspect(child, ids, links, duplicateIds, diagnostics);
 }
 
+let reportDirectory;
 /** @type {import('astro').AstroIntegration} */
 export default {
   name: 'letzi-validate-links',
   hooks: {
+    'astro:config:done': ({ config }) => { reportDirectory = join(fileURLToPath(config.root), '.astro'); },
     'astro:build:done': async ({ dir, logger }) => {
       const root = fileURLToPath(dir);
       const files = new Set((await readdir(root, { recursive: true, withFileTypes: true }))
         .filter((entry) => entry.isFile())
         .map((entry) => '/' + relative(root, join(entry.parentPath, entry.name)).split(sep).join('/')));
       const pages = new Map();
+      const diagnostics = [];
 
       for (const file of files) {
         if (!file.endsWith('.html')) continue;
@@ -39,7 +53,9 @@ export default {
         const ids = new Set();
         const links = [];
         const duplicateIds = new Set();
-        inspect(parse(markup), ids, links, duplicateIds);
+        const pageDiagnostics = [];
+        inspect(parse(markup), ids, links, duplicateIds, pageDiagnostics);
+        diagnostics.push(...pageDiagnostics.map((entry) => ({ ...entry, page: file.replace(/\/index\.html$/u, '/') })));
         pages.set(file, { ids, links, duplicateIds });
       }
 
@@ -65,6 +81,16 @@ export default {
             failures.push(`${page} → ${href}`);
           }
         }
+      }
+      if (reportDirectory) {
+        await mkdir(reportDirectory, { recursive: true });
+        const discovery = await readFile(join(reportDirectory, 'markdown-loader-diagnostics.json'), 'utf8')
+          .then((value) => JSON.parse(value), (error) => { if (error.code === 'ENOENT') return []; throw error; });
+        const report = [...discovery, ...diagnostics,
+          ...[...new Set(failures)].map((detail) => ({ kind: 'build-link', detail }))];
+        const deduplicated = [...new Map(report.map((item) => [JSON.stringify(item), item])).values()];
+        await writeFile(join(reportDirectory, 'markdown-compatibility.json'), JSON.stringify(deduplicated, null, 2) + '\n');
+        logger.info('Markdown diagnostics: ' + deduplicated.length + ' entries in .astro/markdown-compatibility.json');
       }
       if (failures.length) throw new Error(`Invalid internal links:\n${[...new Set(failures)].join('\n')}`);
       logger.info(`Checked internal links, anchors and referenced assets in ${pages.size} HTML pages.`);
